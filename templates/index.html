@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grounded — Capstone Assistant</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <aside class="sidebar"><div class="brand"><span class="mark">G</span><span>grounded<span class="dot">.</span></span></div>
+      <div class="scope"><span class="eyebrow">YOUR PROJECT COPILOT</span><h2>Capstone, with evidence.</h2><p>Answers about building, evaluating, and publishing a grounded AI assistant.</p></div>
+      <div class="usage"><span class="eyebrow">SESSION USAGE</span><div><span>Estimated tokens</span><strong id="tokens">0</strong></div><div><span>Estimated cost</span><strong id="cost">$0.000000</strong></div></div>
+      <div class="sidebar-foot"><span class="status"></span> Local demo · no API key</div>
+    </aside>
+    <section class="main"><header><div><span class="eyebrow">GROUNDED ASSISTANT / CAPSTONE GUIDE</span><h1>Ask with confidence.</h1></div><span class="badge">● Evidence enabled</span></header>
+      <section class="welcome" id="welcome"><div class="spark">✳</div><h2>What are you working on?</h2><p>I answer from the project handbook and show where the information came from.</p><div class="suggestions"><button>What belongs in my README?</button><button>How do I score the evaluation set?</button><button>How can I estimate token usage?</button></div></section>
+      <section class="messages" id="messages" aria-live="polite"></section>
+      <form id="chat-form"><textarea id="message" rows="1" maxlength="1000" placeholder="Ask about your grounded assistant project…" aria-label="Your question"></textarea><button class="send" aria-label="Send">↑</button></form>
+      <p class="note">Answers stay within the project remit. Always verify important details against the cited source.</p>
+    </section>
+  </main>
+<script>
+const form=document.querySelector('#chat-form'), input=document.querySelector('#message'), messages=document.querySelector('#messages');
+let totalTokens=0,totalCost=0;
+function addBubble(role,text){const el=document.createElement('article');el.className=`bubble ${role}`;const label=document.createElement('span');label.className='eyebrow';label.textContent=role==='user'?'YOU':'GROUNDED';const body=document.createElement('p');body.textContent=text;el.append(label,body);messages.append(el);return el;}
+document.querySelectorAll('.suggestions button').forEach(button=>button.addEventListener('click',()=>{input.value=button.textContent;form.requestSubmit()}));
+form.addEventListener('submit',async event=>{event.preventDefault();const message=input.value.trim();if(!message)return;document.querySelector('#welcome').hidden=true;addBubble('user',message);input.value='';const waiting=addBubble('assistant','Searching project sources…');try{const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});const data=await response.json();waiting.querySelector('p').textContent=data.answer;if(data.sources.length){const cites=document.createElement('div');cites.className='sources';data.sources.forEach(source=>{const tag=document.createElement('span');tag.textContent=`↗ ${source.title}`;cites.append(tag)});waiting.append(cites)}const usage=document.createElement('small');usage.textContent=`${data.status.toUpperCase()} · ${data.usage.total_tokens_est} estimated tokens`;waiting.append(usage);totalTokens+=data.usage.total_tokens_est;totalCost+=data.usage.estimated_cost;document.querySelector('#tokens').textContent=totalTokens.toLocaleString();document.querySelector('#cost').textContent=`$${totalCost.toFixed(6)}`;}catch{waiting.querySelector('p').textContent='The assistant could not be reached. Please try again.'}});
+</script>
+</body></html>
